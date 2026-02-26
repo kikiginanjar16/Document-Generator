@@ -1,7 +1,7 @@
-import os, json, uuid, pathlib, re
+import os, json, uuid, pathlib, re, base64
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import FastAPI, HTTPException, Path
+from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -602,13 +602,26 @@ def generate_doc_json(
     "/docs/{doc_type}/docx",
     tags=["Generation"],
     summary="Generate dokumen legal dalam format DOCX",
-    description="Membuat draft dokumen dan langsung mengembalikan file `.docx` sebagai attachment.",
+    description=(
+        "Membuat draft dokumen. "
+        "Default mengembalikan file `.docx` sebagai attachment (`response_type=file`). "
+        "Jika `response_type=buffer`, response berupa JSON dengan field `buffer_base64`."
+    ),
     responses={
         200: {
-            "description": "File DOCX berhasil dibuat",
+            "description": "Response DOCX berhasil dibuat (file attachment atau JSON buffer)",
             "content": {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
                     "schema": {"type": "string", "format": "binary"}
+                },
+                "application/json": {
+                    "example": {
+                        "ok": True,
+                        "filename": "contract_pks.docx",
+                        "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "size_bytes": 48231,
+                        "buffer_base64": "UEsDBBQABgAIAAAAIQ..."
+                    }
                 }
             },
         },
@@ -623,6 +636,11 @@ def generate_doc_json(
 def generate_doc_docx(
     doc_type: str = Path(..., description="Tipe dokumen, contoh: pks, mou, nda, addendum") ,
     req: DocRequest = ...,
+    response_type: str = Query(
+        default="file",
+        description="Tipe response: `file` (attachment DOCX) atau `buffer` (JSON base64).",
+        pattern="^(file|buffer)$",
+    ),
 ):
     if not os.environ.get("OPENAI_API_KEY"):
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY belum diset")
@@ -644,6 +662,22 @@ def generate_doc_docx(
         render_docx(doc_type, payload, content, str(out_path))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal render DOCX: {e}")
+
+    if response_type == "buffer":
+        try:
+            raw_bytes = out_path.read_bytes()
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Gagal membaca file DOCX: {e}")
+
+        return JSONResponse(
+            {
+                "ok": True,
+                "filename": f"{doc_type}.docx",
+                "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "size_bytes": len(raw_bytes),
+                "buffer_base64": base64.b64encode(raw_bytes).decode("ascii"),
+            }
+        )
 
     return FileResponse(
         path=str(out_path),

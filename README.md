@@ -14,7 +14,7 @@ Generate dokumen legal Indonesia (PKS/Contract, MoU, Side Letter, Addendum, NDA,
 ## Endpoints
 - `GET /doc-types`
 - `POST /docs/{doc_type}/json` -> generate draft JSON
-- `POST /docs/{doc_type}/docx` -> generate file DOCX
+- `POST /docs/{doc_type}/docx` -> generate DOCX (`response_type=file|buffer`)
 
 ## Supported `doc_type`
 - `contract_pks` -> Kontrak / PKS
@@ -141,6 +141,14 @@ curl -X POST "http://127.0.0.1:8000/docs/contract_pks/docx" \
   -H "Content-Type: application/json" \
   -d @example.json \
   --output pks.docx
+```
+
+Generate DOCX sebagai buffer (base64 JSON):
+
+```bash
+curl -X POST "http://127.0.0.1:8000/docs/contract_pks/docx?response_type=buffer" \
+  -H "Content-Type: application/json" \
+  -d @example.json
 ```
 
 ## Quickstart dengan `example.md`
