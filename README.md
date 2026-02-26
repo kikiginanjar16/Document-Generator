@@ -63,7 +63,9 @@ Body utama untuk endpoint `POST /docs/{doc_type}/json` dan `POST /docs/{doc_type
     "term": "24 bulan",
     "confidentiality": true,
     "dispute": "BANI Jakarta",
-    "exclusivity": false
+    "exclusivity": false,
+    "notes": "Termasuk masa transisi 30 hari",
+    "sla": "Respon insiden kritikal maksimal 2 jam"
   },
   "extra": {
     "deliverables": ["Analisis kebutuhan", "Implementasi", "Maintenance"],
@@ -71,6 +73,8 @@ Body utama untuk endpoint `POST /docs/{doc_type}/json` dan `POST /docs/{doc_type
   }
 }
 ```
+
+Catatan: `business_context` bersifat dinamis, jadi selain field standar di atas Anda bisa menambahkan atribut lain sesuai kebutuhan.
 
 ## JSON `articles[]` Notes
 Struktur rekomendasi untuk multi-level numbering:
@@ -114,6 +118,7 @@ pip install -r requirements.txt
 
 cp .env.example .env
 # isi OPENAI_API_KEY
+# .env dibaca otomatis via python-dotenv
 
 uvicorn main:app --reload --port 8000
 ```

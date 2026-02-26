@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
 
 from openai import OpenAI
 from docx import Document
@@ -13,6 +14,9 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 from doc_types import DOC_TYPES
+
+# Load env vars from .env for local development.
+load_dotenv()
 
 # ---------------- OpenAI ----------------
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
@@ -472,11 +476,19 @@ class BusinessContext(BaseModel):
     confidentiality: Optional[bool] = Field(default=True, description="Aktifkan klausul kerahasiaan")
     dispute: Optional[str] = Field(default=None, description="Mekanisme penyelesaian sengketa")
     exclusivity: Optional[bool] = Field(default=None, description="Apakah kerja sama bersifat eksklusif")
+    notes: Optional[str] = Field(default=None, description="Catatan tambahan untuk konteks bisnis")
+
+    model_config = {
+        "extra": "allow"
+    }
 
 class DocRequest(BaseModel):
     meta: Meta = Field(default_factory=Meta)
     parties: Dict[str, Party] = Field(default_factory=dict, description="Map pihak, gunakan key: pihak1 dan pihak2")
-    business_context: BusinessContext = Field(default_factory=BusinessContext)
+    business_context: BusinessContext = Field(
+        default_factory=BusinessContext,
+        description="Konteks bisnis. Boleh tambah atribut bebas sesuai kebutuhan."
+    )
     side_letter: Optional[Dict[str, Any]] = Field(default=None, description="Data tambahan untuk side letter/addendum")
     extra: Optional[Dict[str, Any]] = Field(default=None, description="Data bebas tambahan, misalnya deliverables atau timeline")
 
@@ -511,6 +523,9 @@ class DocRequest(BaseModel):
                     "confidentiality": True,
                     "dispute": "BANI Jakarta",
                     "exclusivity": False,
+                    "notes": "Termasuk masa transisi 30 hari setelah berakhirnya perjanjian.",
+                    "sla": "Respon insiden kritikal maksimal 2 jam",
+                    "go_live_target": "Q3 2026",
                 },
                 "extra": {
                     "deliverables": ["Analisis kebutuhan", "Implementasi", "Maintenance"],
